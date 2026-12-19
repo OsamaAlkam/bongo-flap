@@ -10,6 +10,8 @@ final class GameState: ObservableObject {
 
     @Published var phase: Phase = .start
     @Published var score: Int = 0
+    @Published var level: Int = 1
+    @Published var levelName: String = "SUNNY CANOPY"
     @Published var bestScore: Int = UserDefaults.standard.integer(forKey: "bongo_flap_best_v1")
     @Published var isMuted: Bool = false
 
@@ -49,18 +51,29 @@ struct ContentView: View {
                 // Top HUD
                 VStack {
                     HStack {
-                        HStack(spacing: 6) {
-                            Text("BEST")
-                                .font(.caption2.weight(.heavy))
-                                .tracking(1)
-                            Text("\(gameState.bestScore)")
-                                .font(.caption.monospacedDigit().weight(.black))
-                                .foregroundColor(.yellow)
+                        HStack(spacing: 8) {
+                            HStack(spacing: 6) {
+                                Text("BEST")
+                                    .font(.caption2.weight(.heavy))
+                                    .tracking(1)
+                                Text("\(gameState.bestScore)")
+                                    .font(.caption.monospacedDigit().weight(.black))
+                                    .foregroundColor(.yellow)
+                            }
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(.black.opacity(0.32), in: Capsule())
+
+                            if gameState.phase == .playing {
+                                Text("LVL \(gameState.level)")
+                                    .font(.caption2.monospacedDigit().weight(.black))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color.green.opacity(0.85), in: Capsule())
+                            }
                         }
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.black.opacity(0.32), in: Capsule())
 
                         Spacer()
 

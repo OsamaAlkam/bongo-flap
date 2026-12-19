@@ -59,9 +59,15 @@
     <!-- Top HUD -->
     <div class="pointer-events-none absolute top-0 left-0 right-0 flex items-center justify-between px-4 pt-4 z-10"
       style="padding-top: max(1rem, env(safe-area-inset-top));">
-      <div class="flex items-center gap-2 bg-black/30 backdrop-blur-sm text-white px-3 py-1 rounded-full text-xs font-semibold tracking-wide">
-        <span>BEST</span>
-        <span id="bestHud" class="font-mono tabular-nums text-amber-300">0</span>
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-black/30 backdrop-blur-sm text-white px-3 py-1 rounded-full text-xs font-semibold tracking-wide">
+          <span>BEST</span>
+          <span id="bestHud" class="font-mono tabular-nums text-amber-300">0</span>
+        </div>
+        <div id="levelBadge" class="hidden items-center gap-1 bg-emerald-600/85 backdrop-blur-sm text-white px-2.5 py-1 rounded-full text-xs font-extrabold tracking-wide shadow">
+          <span>LVL</span>
+          <span id="levelHud" class="font-mono tabular-nums">1</span>
+        </div>
       </div>
       <button id="muteBtn" type="button" aria-label="Toggle Sound"
         class="pointer-events-auto w-9 h-9 rounded-full bg-black/30 backdrop-blur-sm text-white flex items-center justify-center hover:bg-black/45 active:scale-95 transition">
@@ -74,6 +80,14 @@
       class="pointer-events-none absolute top-14 left-0 right-0 text-center text-5xl font-black text-white tracking-tight hidden z-10"
       style="text-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 6px 14px rgba(0,0,0,0.25);">
       0
+    </div>
+
+    <!-- Level Up Banner -->
+    <div id="levelUpBanner"
+      class="pointer-events-none hidden absolute top-32 left-0 right-0 flex justify-center z-20">
+      <div class="bg-amber-400 text-amber-950 font-black text-xs uppercase tracking-widest px-4 py-1.5 rounded-full shadow-lg border-2 border-white">
+        ⚡ <span id="levelUpText">LEVEL 2 · VINE VALLEY</span>
+      </div>
     </div>
 
     <!-- Start Overlay -->
@@ -153,6 +167,10 @@
 
       const scoreDisplay = document.getElementById('scoreDisplay');
       const bestHud = document.getElementById('bestHud');
+      const levelBadge = document.getElementById('levelBadge');
+      const levelHud = document.getElementById('levelHud');
+      const levelUpBanner = document.getElementById('levelUpBanner');
+      const levelUpText = document.getElementById('levelUpText');
       const startOverlay = document.getElementById('startOverlay');
       const gameOverOverlay = document.getElementById('gameOverOverlay');
       const finalScoreEl = document.getElementById('finalScore');
@@ -167,6 +185,17 @@
       const H = 694;
       const GROUND_H = 88;
       const PLAY_H = H - GROUND_H;
+
+      const LEVELS = [
+        { num: 1, name: 'SUNNY CANOPY', minScore: 0,  speed: 2.20, gap: 176, interval: 126, moveAmp: 0,  badge: 'bg-emerald-600/85' },
+        { num: 2, name: 'VINE VALLEY',  minScore: 8,  speed: 2.65, gap: 158, interval: 110, moveAmp: 0,  badge: 'bg-teal-600/85' },
+        { num: 3, name: 'TREETOP RUSH', minScore: 18, speed: 3.10, gap: 142, interval: 96,  moveAmp: 22, badge: 'bg-amber-600/90' },
+        { num: 4, name: 'MONSOON DASH', minScore: 30, speed: 3.55, gap: 130, interval: 86,  moveAmp: 34, badge: 'bg-orange-600/90' },
+        { num: 5, name: 'JUNGLE FRENZY',minScore: 45, speed: 4.00, gap: 120, interval: 78,  moveAmp: 44, badge: 'bg-rose-600/90' },
+      ];
+
+      let currentLevel = LEVELS[0];
+      let levelBannerTimer = null;
 
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
@@ -192,9 +221,9 @@
         }
       }
 
-      function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.14) {
+      function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.14, delay = 0) {
         if (muted || !audioCtx) return;
-        const now = audioCtx.currentTime;
+        const now = audioCtx.currentTime + delay;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type;
@@ -208,13 +237,35 @@
         osc.stop(now + duration);
       }
 
-      function sfxFlap() { playTone(260, 460, 0.11, 'triangle', 0.16); }
-      function sfxScore() { playTone(587, 880, 0.12, 'sine', 0.12); }
-      function sfxBanana() {
-        playTone(660, 990, 0.09, 'triangle', 0.14);
-        setTimeout(() => playTone(990, 1320, 0.12, 'sine', 0.12), 65);
+      function sfxFlap() {
+        const pitchBoost = (currentLevel.num - 1) * 28;
+        playTone(190 + pitchBoost, 420 + pitchBoost, 0.08, 'sawtooth', 0.09);
+        playTone(130, 70, 0.06, 'triangle', 0.14);
       }
-      function sfxHit() { playTone(190, 55, 0.24, 'sawtooth', 0.18); }
+
+      function sfxScore() {
+        const base = 520 + (currentLevel.num - 1) * 65;
+        playTone(base, base * 1.25, 0.07, 'square', 0.08);
+        playTone(base * 1.5, base * 1.5, 0.09, 'triangle', 0.11, 0.055);
+      }
+
+      function sfxBanana() {
+        playTone(660, 880, 0.06, 'square', 0.08, 0);
+        playTone(880, 1175, 0.06, 'square', 0.08, 0.05);
+        playTone(1175, 1568, 0.11, 'triangle', 0.12, 0.10);
+      }
+
+      function sfxLevelUp() {
+        playTone(392, 392, 0.08, 'sawtooth', 0.11, 0);
+        playTone(523, 523, 0.08, 'sawtooth', 0.11, 0.08);
+        playTone(659, 659, 0.08, 'sawtooth', 0.12, 0.16);
+        playTone(784, 1046, 0.22, 'square', 0.12, 0.24);
+      }
+
+      function sfxHit() {
+        playTone(220, 48, 0.28, 'sawtooth', 0.20, 0);
+        playTone(110, 32, 0.32, 'square', 0.16, 0.04);
+      }
 
       muteBtn.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
@@ -229,16 +280,31 @@
       let state = 'start';
       let score = 0;
       let frame = 0;
+      let framesSincePipe = 0;
       let shakeFrames = 0;
       let flashAlpha = 0;
 
       const GRAVITY = 0.44;
       const FLAP_VEL = -7.8;
       const MAX_FALL = 10.5;
-      const PIPE_SPEED = 2.65;
       const PIPE_WIDTH = 64;
-      const PIPE_GAP = 148;
-      const PIPE_INTERVAL = 112;
+
+      function updateLevelForScore() {
+        let target = LEVELS[0];
+        for (const lvl of LEVELS) {
+          if (score >= lvl.minScore) target = lvl;
+        }
+        if (target.num !== currentLevel.num) {
+          currentLevel = target;
+          levelHud.textContent = currentLevel.num;
+          levelBadge.className = `flex items-center gap-1 ${currentLevel.badge} backdrop-blur-sm text-white px-2.5 py-1 rounded-full text-xs font-extrabold tracking-wide shadow`;
+          levelUpText.textContent = `LEVEL ${currentLevel.num} · ${currentLevel.name}`;
+          levelUpBanner.classList.remove('hidden');
+          sfxLevelUp();
+          clearTimeout(levelBannerTimer);
+          levelBannerTimer = setTimeout(() => levelUpBanner.classList.add('hidden'), 1800);
+        }
+      }
 
       const monkey = {
         x: 112,
@@ -267,8 +333,13 @@
         state = 'start';
         score = 0;
         frame = 0;
+        framesSincePipe = 0;
         shakeFrames = 0;
         flashAlpha = 0;
+        currentLevel = LEVELS[0];
+        levelHud.textContent = '1';
+        levelBadge.className = `hidden items-center gap-1 ${currentLevel.badge} backdrop-blur-sm text-white px-2.5 py-1 rounded-full text-xs font-extrabold tracking-wide shadow`;
+        levelUpBanner.classList.add('hidden');
         monkey.y = PLAY_H * 0.44;
         monkey.vy = 0;
         monkey.rot = 0;
@@ -300,16 +371,27 @@
       }
 
       function spawnPipe() {
+        const gap = currentLevel.gap;
         const minTop = 74;
-        const maxTop = PLAY_H - PIPE_GAP - 74;
-        const topH = minTop + Math.random() * (maxTop - minTop);
-        const pipe = { x: W + 24, topH, bottomY: topH + PIPE_GAP, passed: false };
+        const maxTop = PLAY_H - gap - 74;
+        const baseTopH = minTop + Math.random() * (maxTop - minTop);
+        const pipe = {
+          x: W + 24,
+          baseTopH,
+          topH: baseTopH,
+          gap,
+          bottomY: baseTopH + gap,
+          moveAmp: currentLevel.moveAmp,
+          movePhase: Math.random() * Math.PI * 2,
+          moveSpeed: 0.035 + (currentLevel.num - 1) * 0.008,
+          passed: false,
+        };
         pipes.push(pipe);
 
         if (Math.random() < 0.55) {
           bananas.push({
             x: pipe.x + PIPE_WIDTH / 2,
-            y: topH + PIPE_GAP / 2 + (Math.random() * 34 - 17),
+            y: baseTopH + gap / 2 + (Math.random() * 34 - 17),
             r: 14,
             collected: false,
             bob: Math.random() * Math.PI * 2,
@@ -324,6 +406,8 @@
           state = 'playing';
           startOverlay.classList.add('hidden');
           scoreDisplay.classList.remove('hidden');
+          levelBadge.classList.remove('hidden');
+          levelBadge.classList.add('flex');
         }
         monkey.vy = FLAP_VEL;
         monkey.flapAnim = 1;
@@ -620,13 +704,14 @@
         });
 
         if (state === 'start') {
-          groundX += PIPE_SPEED * 0.6;
-          bgX += PIPE_SPEED * 0.4;
+          groundX += LEVELS[0].speed * 0.6;
+          bgX += LEVELS[0].speed * 0.4;
           monkey.y = PLAY_H * 0.44 + Math.sin(frame * 0.08) * 9;
           monkey.rot = Math.sin(frame * 0.08) * 0.08;
         } else if (state === 'playing') {
-          groundX += PIPE_SPEED;
-          bgX += PIPE_SPEED;
+          const speed = currentLevel.speed;
+          groundX += speed;
+          bgX += speed;
 
           monkey.vy = Math.min(MAX_FALL, monkey.vy + GRAVITY);
           monkey.y += monkey.vy;
@@ -640,17 +725,31 @@
             triggerGameOver();
           }
 
-          if (frame % PIPE_INTERVAL === 0) spawnPipe();
+          framesSincePipe++;
+          if (framesSincePipe >= currentLevel.interval) {
+            framesSincePipe = 0;
+            spawnPipe();
+          }
 
           for (let i = pipes.length - 1; i >= 0; i--) {
             const p = pipes[i];
-            p.x -= PIPE_SPEED;
+            p.x -= speed;
+
+            if (p.moveAmp > 0) {
+              p.movePhase += p.moveSpeed;
+              const offset = Math.sin(p.movePhase) * p.moveAmp;
+              const minTop = 58;
+              const maxTop = PLAY_H - p.gap - 58;
+              p.topH = Math.max(minTop, Math.min(maxTop, p.baseTopH + offset));
+              p.bottomY = p.topH + p.gap;
+            }
 
             if (!p.passed && p.x + PIPE_WIDTH / 2 < monkey.x) {
               p.passed = true;
               score += 1;
               scoreDisplay.textContent = score;
               sfxScore();
+              updateLevelForScore();
             }
 
             const hitR = monkey.radius - 4;
@@ -663,7 +762,7 @@
 
           for (let i = bananas.length - 1; i >= 0; i--) {
             const b = bananas[i];
-            b.x -= PIPE_SPEED;
+            b.x -= speed;
             b.bob += 0.1;
 
             if (!b.collected) {
@@ -674,6 +773,7 @@
                 score += 2;
                 scoreDisplay.textContent = score;
                 sfxBanana();
+                updateLevelForScore();
                 spawnParticles(b.x, b.y, '#facc15', 10);
                 floatingTexts.push({ x: b.x, y: b.y - 10, text: '+2 🍌', life: 1 });
               }
