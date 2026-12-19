@@ -128,6 +128,12 @@ struct ContentView: View {
                                 .font(.caption.weight(.medium))
                                 .foregroundColor(.white.opacity(0.9))
                                 .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 1)
+
+                            Text("Created by Osama Alkam")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.white.opacity(0.85))
+                                .shadow(color: .black.opacity(0.45), radius: 2, x: 0, y: 1)
+                                .padding(.top, 2)
                         }
                         .padding(.bottom, 56)
                     }
@@ -199,6 +205,10 @@ struct ContentView: View {
                                 .background(Color.green, in: RoundedRectangle(cornerRadius: 16))
                                 .shadow(color: .green.opacity(0.35), radius: 8, x: 0, y: 4)
                         }
+
+                        Text("Created by Osama Alkam")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.secondary)
                     }
                     .padding(24)
                     .frame(maxWidth: 300)
