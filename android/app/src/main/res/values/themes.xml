@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.BongoFlap" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">@drawable/ic_launcher_background</item>
+    </style>
+</resources>
